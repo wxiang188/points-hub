@@ -1,0 +1,7 @@
+node_modules/
+.vite/
+.claude/
+
+# OS files
+Thumbs.db
+.DS_Store

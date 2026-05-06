@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>积分中枢 - 小程序</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fa;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #fff;
+      min-height: 100vh;
+      position: relative;
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 30px 20px;
+      text-align: center;
+    }
+    .points-label {
+      font-size: 14px;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+    .points-value {
+      font-size: 42px;
+      font-weight: 700;
+    }
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #eee;
+      position: sticky;
+      top: 0;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 14px 0;
+      font-size: 15px;
+      color: #666;
+      cursor: pointer;
+    }
+    .tab.active {
+      color: #667eea;
+      font-weight: 600;
+      border-bottom: 2px solid #667eea;
+    }
+    .content {
+      padding: 0;
+    }
+    .page {
+      display: none;
+    }
+    .page.active {
+      display: block;
+    }
+    .card {
+      background: #fff;
+      padding: 20px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .coupon-card {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      background: #fff;
+      margin: 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .coupon-left {
+      width: 80px;
+      text-align: center;
+      padding: 12px 0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 8px 0 0 8px;
+      color: #fff;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .coupon-left.discount {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+    .coupon-left.voucher {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    }
+    .coupon-left.used {
+      background: #ccc;
+    }
+    .coupon-amount {
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .coupon-unit {
+      font-size: 12px;
+    }
+    .coupon-right {
+      flex: 1;
+      padding: 12px 16px;
+    }
+    .coupon-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+    .coupon-desc {
+      font-size: 13px;
+      color: #999;
+    }
+    .coupon-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .coupon-scope {
+      font-size: 12px;
+      color: #667eea;
+    }
+    .coupon-stock {
+      font-size: 12px;
+      color: #ef4444;
+    }
+    .coupon-status {
+      font-size: 12px;
+      color: #f59e0b;
+      margin-top: 4px;
+    }
+    .coupon-btn {
+      padding: 8px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      border-radius: 20px;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .coupon-btn:disabled {
+      background: #ccc;
+    }
+    .qrcode {
+      width: 150px;
+      height: 150px;
+      margin: 20px auto;
+      background: #eee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+    }
+    .qr-text {
+      color: #666;
+      font-size: 14px;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+    .history-left {
+      flex: 1;
+    }
+    .history-title {
+      font-size: 15px;
+      color: #333;
+      margin-bottom: 4px;
+    }
+    .history-time {
+      font-size: 12px;
+      color: #999;
+    }
+    .history-points {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .points-add {
+      color: #22c55e;
+    }
+    .points-minus {
+      color: #ef4444;
+    }
+    .empty-tip {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 积分头部 -->
+    <div class="header">
+      <div class="points-label">我的积分</div>
+      <div class="points-value" id="pointsDisplay">5,280</div>
+    </div>
+
+    <!-- 标签页 -->
+    <div class="tabs">
+      <div class="tab active" data-tab="exchange" onclick="switchTab('exchange')">兑换优惠券</div>
+      <div class="tab" data-tab="my" onclick="switchTab('my')">我的卡包</div>
+      <div class="tab" data-tab="history" onclick="switchTab('history')">积分明细</div>
+    </div>
+
+    <!-- 兑换优惠券页面 -->
+    <div class="page active" id="page-exchange">
+      <!-- 优惠券数据由 JS 动态渲染 -->
+    </div>
+
+    <!-- 我的卡包页面 -->
+    <div class="page" id="page-my">
+      <div class="card">
+        <div style="font-size:15px;font-weight:600;color:#333;margin-bottom:12px;">我的卡包 (<span id="myCouponCount">2</span>张)</div>
+        <div id="myCouponsList">
+          <!-- 我的优惠券由 JS 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 二维码弹窗 -->
+      <div id="qrModal" class="qr-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:100;align-items:center;justify-content:center;" onclick="hideQRCode()">
+        <div style="background:#fff;padding:30px;border-radius:12px;text-align:center;" onclick="event.stopPropagation()">
+          <div style="font-size:18px;font-weight:600;margin-bottom:20px;" id="qrCouponName"></div>
+          <div class="qrcode">
+            <svg width="120" height="120" viewBox="0 0 120 120">
+              <rect fill="#000" x="10" y="10" width="20" height="20"/>
+              <rect fill="#000" x="40" y="10" width="10" height="10"/>
+              <rect fill="#000" x="60" y="10" width="20" height="20"/>
+              <rect fill="#000" x="90" y="10" width="20" height="20"/>
+              <rect fill="#000" x="10" y="40" width="20" height="20"/>
+              <rect fill="#000" x="40" y="50" width="10" height="10"/>
+              <rect fill="#000" x="90" y="40" width="20" height="20"/>
+              <rect fill="#000" x="10" y="90" width="20" height="20"/>
+              <rect fill="#000" x="40" y="80" width="10" height="10"/>
+              <rect fill="#000" x="60" y="90" width="20" height="20"/>
+              <rect fill="#000" x="90" y="90" width="20" height="20"/>
+            </svg>
+          </div>
+          <div style="font-size:13px;color:#999;">请出示给商家扫码</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 积分明细页面 -->
+    <div class="page" id="page-history">
+      <div class="card">
+        <div class="history-item">
+          <div class="history-left">
+            <div class="history-title">充电消费</div>
+            <div class="history-time">2026-04-21 10:30</div>
+          </div>
+          <div class="history-points points-add">+1000</div>
+        </div>
+        <div class="history-item">
+          <div class="history-left">
+            <div class="history-title">便利店消费</div>
+            <div class="history-time">2026-04-21 09:15</div>
+          </div>
+          <div class="history-points points-add">+500</div>
+        </div>
+        <div class="history-item">
+          <div class="history-left">
+            <div class="history-title">兑换优惠券</div>
+            <div class="history-time">2026-04-20 11:30</div>
+          </div>
+          <div class="history-points points-minus">-500</div>
+        </div>
+        <div class="history-item">
+          <div class="history-left">
+            <div class="history-title">线上商城消费</div>
+            <div class="history-time">2026-04-20 16:20</div>
+          </div>
+          <div class="history-points points-add">+200</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 优惠券接口返回的字段
+    // bizType: 业态类型（charging/store/vending/mall）
+    // couponType: 券类型（discount-满减券, voucher-折扣券）
+    // stock: 库存数量
+    // costPoints: 兑换成本（积分）
+    // name: 券名称
+    // validPeriod: 有效期说明
+    // amount: 优惠金额（满减券）
+    // discount: 折扣比例（折扣券）
+    // threshold: 使用门槛
+    // status: 状态
+
+    let currentPoints = 5280;
+
+    // 模拟优惠券数据（对应接口 GET /api/coupon/list）
+    const couponList = [
+      { id: 1, name: '充电服务满100减10优惠券', bizType: 'charging', couponType: 'discount', amount: 10, discount: null, threshold: 100, stock: 672, costPoints: 500, validPeriod: '领取后30天有效', status: 'issued' },
+      { id: 2, name: '站内便利店满50减5优惠券', bizType: 'store', couponType: 'discount', amount: 5, discount: null, threshold: 50, stock: 440, costPoints: 250, validPeriod: '领取后30天有效', status: 'issued' },
+      { id: 3, name: '线上商城无门槛5元券', bizType: 'mall', couponType: 'discount', amount: 5, discount: null, threshold: 0, stock: 0, costPoints: 100, validPeriod: '领取后30天有效', status: 'issued' },
+      { id: 4, name: '无人零售8折优惠券', bizType: 'vending', couponType: 'voucher', amount: null, discount: 8, threshold: 100, stock: 200, costPoints: 300, validPeriod: '领取后7天有效', status: 'issued' },
+      { id: 5, name: '充电服务满200减20优惠券', bizType: 'charging', couponType: 'discount', amount: 20, discount: null, threshold: 200, stock: 1000, costPoints: 800, validPeriod: '领取后30天有效', status: 'issued' }
+    ]
+
+    // 我的卡包数据
+    const myCoupons = [
+      { id: 101, name: '充电服务满100减10优惠券', bizType: 'charging', couponType: 'discount', amount: 10, threshold: 100, validPeriod: '2026-05-20到期', status: 'unused' },
+      { id: 102, name: '站内便利店满50减5优惠券', bizType: 'store', couponType: 'discount', amount: 5, threshold: 50, validPeriod: '2026-05-20到期', status: 'used' }
+    ]
+
+    // 业态类型映射
+    const bizTypeMap = {
+      'charging': '充电服务',
+      'store': '站内便利店',
+      'vending': '无人零售',
+      'mall': '线上商城'
+    }
+
+    // 渲染可兑换优惠券列表
+    function renderCouponList() {
+      const container = document.getElementById('page-exchange')
+      const availableCoupons = couponList.filter(c => c.status === 'issued' && c.stock > 0)
+
+      if (availableCoupons.length === 0) {
+        container.innerHTML = '<div class="empty-tip">暂无可兑换的优惠券</div>'
+        return
+      }
+
+      container.innerHTML = availableCoupons.map(coupon => {
+        const isDiscount = coupon.couponType === 'discount'
+        const amountDisplay = isDiscount ? `¥${coupon.amount}` : `${coupon.discount}折`
+        const thresholdDisplay = coupon.threshold ? `满${coupon.threshold}可用` : '无门槛'
+
+        return `
+          <div class="coupon-card" data-id="${coupon.id}" data-points="${coupon.costPoints}" data-name="${coupon.name}" data-industry="${coupon.bizType}">
+            <div class="coupon-left ${coupon.couponType}">
+              <div class="coupon-amount">${amountDisplay}</div>
+              <div class="coupon-unit">${isDiscount ? '元' : '折'}</div>
+            </div>
+            <div class="coupon-right">
+              <div class="coupon-name">${coupon.name}</div>
+              <div class="coupon-desc">${thresholdDisplay}</div>
+              <div class="coupon-scope">${coupon.validPeriod}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">
+              <div style="font-size:13px;color:#667eea;font-weight:600;">${coupon.costPoints}积分</div>
+              <button class="coupon-btn" onclick="exchangeCoupon(${coupon.costPoints}, ${coupon.id}, this)">兑换</button>
+            </div>
+          </div>
+        `
+      }).join('')
+    }
+
+    // 渲染我的卡包
+    function renderMyCoupons() {
+      const container = document.getElementById('myCouponsList')
+      document.getElementById('myCouponCount').textContent = myCoupons.length
+
+      if (myCoupons.length === 0) {
+        container.innerHTML = '<div class="empty-tip">暂无可用优惠券</div>'
+        return
+      }
+
+      container.innerHTML = myCoupons.map((coupon, idx) => {
+        const isUsed = coupon.status === 'used'
+        const bgStyle = isUsed ? 'background:linear-gradient(135deg,#9ca3af,#6b7280);' : 'background:linear-gradient(135deg,#22c55e,#16a34a);'
+        const statusText = isUsed ? '已使用' : '去使用'
+        const statusColor = isUsed ? '#9ca3af' : '#667eea'
+        const cursorStyle = isUsed ? '' : 'cursor:pointer;'
+
+        return `
+          <div class="coupon-card" data-id="${coupon.id}" data-industry="${coupon.bizType}" data-name="${coupon.name}">
+            <div class="coupon-left used" style="${bgStyle}">
+              <div class="coupon-amount">¥${coupon.amount}</div>
+              <div class="coupon-unit">元</div>
+            </div>
+            <div class="coupon-right">
+              <div class="coupon-name">${coupon.name}</div>
+              <div class="coupon-desc">${coupon.validPeriod}</div>
+              <div class="coupon-scope" style="color:#22c55e;">业态：${bizTypeMap[coupon.bizType]}</div>
+              <div class="coupon-status" style="color:${statusColor};${cursorStyle}" onclick="${isUsed ? '' : `useCoupon(this)`}">${statusText}</div>
+            </div>
+          </div>
+        `
+      }).join('')
+    }
+
+    // 标签页切换
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active')
+        if (tab.dataset.tab === tabName) {
+          tab.classList.add('active')
+        }
+      })
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active')
+        if (page.id === 'page-' + tabName) {
+          page.classList.add('active')
+        }
+      })
+    }
+
+    // 兑换优惠券
+    function exchangeCoupon(needPoints, couponId, btn) {
+      if (currentPoints < needPoints) {
+        alert('积分不足，需要' + needPoints + '积分')
+        return
+      }
+
+      // 模拟接口调用 POST /api/coupon/exchange
+      currentPoints -= needPoints
+      document.getElementById('pointsDisplay').textContent = currentPoints.toLocaleString()
+
+      // 添加到我的卡包
+      const coupon = couponList.find(c => c.id === couponId)
+      if (coupon) {
+        myCoupons.unshift({
+          id: Date.now(),
+          name: coupon.name,
+          bizType: coupon.bizType,
+          couponType: coupon.couponType,
+          amount: coupon.amount,
+          threshold: coupon.threshold,
+          validPeriod: coupon.validPeriod,
+          status: 'unused'
+        })
+        renderMyCoupons()
+      }
+
+      // 减少库存
+      coupon.stock--
+      renderCouponList()
+
+      btn.textContent = '已兑换'
+      btn.disabled = true
+      alert('兑换成功！')
+    }
+
+    // 显示二维码
+    function showQRCode(couponName) {
+      document.getElementById('qrCouponName').textContent = couponName
+      document.getElementById('qrModal').style.display = 'flex'
+    }
+
+    // 隐藏二维码
+    function hideQRCode() {
+      document.getElementById('qrModal').style.display = 'none'
+    }
+
+    // 业态小程序映射
+    const industryMap = {
+      'charging': { name: '充电服务小程序', scheme: 'weixin://dlbusiness/?appid=wxxx&type=charging' },
+      'store': { name: '便利店小程序', scheme: 'weixin://dlbusiness/?appid=wxxx&type=store' },
+      'vending': { name: '无人零售小程序', scheme: 'weixin://dlbusiness/?appid=wxxx&type=vending' },
+      'mall': { name: '线上商城小程序', scheme: 'weixin://dlbusiness/?appid=wxxx&type=mall' }
+    }
+
+    // 使用优惠券（跳转对应业态小程序）
+    function useCoupon(el) {
+      const card = el.closest('.coupon-card')
+      const industry = card.dataset.industry
+      const couponName = card.dataset.name
+
+      if (!industry || !industryMap[industry]) {
+        alert('暂不支持该业态')
+        return
+      }
+
+      const target = industryMap[industry]
+      const isWeixin = /MicroMessenger/i.test(navigator.userAgent)
+
+      if (isWeixin) {
+        if (typeof wx !== 'undefined' && wx.navigateToMiniProgram) {
+          wx.navigateToMiniProgram({
+            appId: 'wxxxx',
+            path: 'pages/index/index?coupon=' + encodeURIComponent(couponName),
+            extraData: { from: 'points-coupon' },
+            envVersion: 'release',
+            success: () => console.log('跳转成功'),
+            fail: (err) => {
+              console.log('跳转失败:', err)
+              alert('即将跳转到：' + target.name + '\n\n券名：' + couponName)
+            }
+          })
+        } else {
+          alert('将跳转至：' + target.name + '\n\n券名：' + couponName)
+        }
+      } else {
+        // 非微信环境，提示跳转
+        alert('请在微信中打开使用，即将跳转至：' + target.name + '\n\n券名：' + couponName)
+      }
+    }
+
+    // 初始化
+    renderCouponList()
+    renderMyCoupons()
+  </script>
+</body>
+</html>
